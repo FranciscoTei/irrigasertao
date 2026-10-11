@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+  <defs>
+    <linearGradient id="warmBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141e1b"/>
+      <stop offset="100%" stop-color="#0d1412"/>
+    </linearGradient>
+    <linearGradient id="leafGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="potGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#warmBg)"/>
+  <!-- Circulo suave de fundo -->
+  <circle cx="320" cy="205" r="95" fill="#1b2a25" opacity="0.8"/>
+  <!-- Vaso de cerâmica -->
+  <polygon points="270,235 370,235 355,295 285,295" fill="url(#potGrad)" rx="6"/>
+  <rect x="264" y="226" width="112" height="14" rx="5" fill="#b45309"/>
+  <!-- Folhas da Planta -->
+  <path d="M320 226 C300 170, 245 175, 265 210 C285 230, 315 226, 320 226 Z" fill="url(#leafGreen)"/>
+  <path d="M320 226 C340 170, 395 175, 375 210 C355 230, 325 226, 320 226 Z" fill="url(#leafGreen)"/>
+  <path d="M320 226 C305 145, 335 125, 320 120 C305 125, 335 145, 320 226 Z" fill="#6ee7b7"/>
+  <circle cx="320" cy="118" r="7" fill="#fef08a"/>
+  <!-- Textos Amigáveis -->
+  <text x="320" y="345" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="22" font-weight="700" fill="#f0fdf4" text-anchor="middle">Horta IrrigaSertão 🌱</text>
+  <text x="320" y="375" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="14.5" fill="#a7f3d0" opacity="0.85" text-anchor="middle">Cultivo inteligente no semiárido com monitoramento e rega automática.</text>
+</svg>

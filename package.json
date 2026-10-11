@@ -1,0 +1,8 @@
+{
+  "name": "irrigasertao",
+  "version": "1.0.0",
+  "description": "IrrigaSertão - Monitoramento e Rega Inteligente para Horta e Plantio",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}

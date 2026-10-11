@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="theme-color" content="#121d19">
+  <meta name="description" content="IrrigaSertão - Monitoramento e rega inteligente para hortas e plantios no semiárido com tecnologia e carinho.">
+  <title>IrrigaSertão 🌱 | Monitoramento e Rega Inteligente</title>
+  
+  <!-- Fontes Suaves e Modernas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Efeitos suaves de luz e natureza -->
+  <div class="nature-bg-glow glow-green"></div>
+  <div class="nature-bg-glow glow-sky"></div>
+
+  <div class="page-container">
+    
+    <!-- Cabeçalho Amigável -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-avatar">🌱</div>
+        <div>
+          <h1 class="brand-name">IrrigaSertão</h1>
+          <p class="brand-desc">Tecnologia e cuidado para sua horta e plantio</p>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <div class="garden-badge online" id="gardenBadge">
+          <span class="status-indicator"></span>
+          <span id="gardenStatusText">Plantinha Monitorada</span>
+        </div>
+        <div class="date-chip" id="currentDateChip">Hoje</div>
+      </div>
+    </header>
+
+    <!-- Banner de Resumo da Saúde da Planta -->
+    <section class="health-summary" id="healthBanner">
+      <div class="summary-emoji" id="summaryEmoji">🪴</div>
+      <div class="summary-text">
+        <h2 id="summaryHeading">Tudo ótimo com a sua horta!</h2>
+        <p id="summaryMessage">A terra está na umidade perfeita e a plantinha está recebendo os cuidados automáticos.</p>
+      </div>
+      <div class="summary-action">
+        <button class="btn btn-primary" id="btnSnapPhoto" onclick="captureNewPhoto()">
+          <span class="btn-icon">📸</span>
+          <span id="btnSnapText">Tirar Nova Foto</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Área Principal: Foto + Cuidados -->
+    <main class="garden-layout">
+      
+      <!-- FOTO PRINCIPAL DA PLANTA -->
+      <section class="photo-section">
+        <div class="photo-card">
+          <div class="photo-frame">
+            <img id="plantPhoto" src="photo.svg" alt="Foto recente da plantinha" onclick="openFullPhoto()">
+            <div class="photo-overlay-tag">
+              <span class="live-circle"></span>
+              <span>Foto Recente</span>
+            </div>
+          </div>
+
+          <div class="photo-card-footer">
+            <div class="time-meta">
+              <span class="clock-icon">🕒</span>
+              <span id="photoTimestamp">Foto mais recente: hoje às 15:45</span>
+            </div>
+            <div class="photo-actions">
+              <button class="btn btn-outline" onclick="openFullPhoto()" title="Ver em tamanho grande">
+                🔍 Ampliar
+              </button>
+              <button class="btn btn-outline" onclick="openPhotoAlbum()" title="Ver fotos anteriores">
+                🖼️ Álbum de Fotos (<span id="albumCount">3</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARDS INFORMATIVOS DA PLANTA -->
+      <section class="cards-section">
+        
+        <!-- CARD 1: UMIDADE DA TERRA -->
+        <article class="info-card soil-card">
+          <div class="card-top">
+            <div class="card-icon-title">
+              <span class="icon-pill green">🌱</span>
+              <div>
+                <h3>Umidade da Terra</h3>
+                <span class="sub">Como está o solo agora</span>
+              </div>
+            </div>
+            <span class="status-pill-sub" id="soilPill">Nível Ideal</span>
+          </div>
+
+          <div class="soil-meter-box">
+            <div class="moisture-number">
+              <span class="number-huge" id="soilPercent">68</span>
+              <span class="percent-symbol">%</span>
+            </div>
+            <div class="soil-bar-track">
+              <div class="soil-bar-fill" id="soilBarFill" style="width: 68%;"></div>
+            </div>
+            <div class="soil-scale-labels">
+              <span>Terra Seca</span>
+              <span>Nível Ideal</span>
+              <span>Bem Molhada</span>
+            </div>
+          </div>
+
+          <p class="card-tip" id="soilAdvice">
+            A terra está fofinha e hidratada, com a umidade certa para as raízes se desenvolverem fortes.
+          </p>
+        </article>
+
+        <!-- CARD 2: REGA AUTOMÁTICA -->
+        <article class="info-card water-card">
+          <div class="card-top">
+            <div class="card-icon-title">
+              <span class="icon-pill blue">💧</span>
+              <div>
+                <h3>Rega Automática</h3>
+                <span class="sub">Sistema de irrigação inteligente</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pump-state-banner off" id="pumpStateBanner">
+            <div class="pump-water-drops">
+              <span>💧</span><span>💧</span>
+            </div>
+            <div class="pump-desc">
+              <h4 id="pumpStateTitle">Bomba em Repouso</h4>
+              <p id="pumpStateText">A terra já está úmida, então a rega não precisa ser acionada agora.</p>
+            </div>
+          </div>
+
+          <div class="water-consumed-box">
+            <div class="water-consumed-text">
+              <span>Água dada à planta:</span>
+              <strong id="waterAmountText">120 ml hoje</strong>
+            </div>
+            <span class="eco-badge">🌿 Cuidado sem desperdício</span>
+          </div>
+        </article>
+
+        <!-- CARD 3: CUIDADOS & ROTINA -->
+        <article class="info-card care-card">
+          <div class="card-top">
+            <div class="card-icon-title">
+              <span class="icon-pill amber">☀️</span>
+              <div>
+                <h3>Rotina de Cuidados</h3>
+                <span class="sub">Acompanhamento diário</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="care-items">
+            <div class="care-item">
+              <span class="care-emoji">📸</span>
+              <div class="care-info">
+                <span class="care-title">Fotos Registradas</span>
+                <span class="care-val" id="photosTakenText">12 fotos hoje</span>
+              </div>
+            </div>
+            <div class="care-item">
+              <span class="care-emoji">⏱️</span>
+              <div class="care-info">
+                <span class="care-title">Frequência da Câmera</span>
+                <span class="care-val">A cada 1 minuto</span>
+              </div>
+            </div>
+            <div class="care-item">
+              <span class="care-emoji">🪴</span>
+              <div class="care-info">
+                <span class="care-title">Ambiente</span>
+                <span class="care-val">Horta Doméstica &bull; Semiárido</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+    </main>
+
+    <!-- Rodapé Discreto e Carinhoso -->
+    <footer class="app-footer">
+      <p>IrrigaSertão 🌱 &bull; Cuidando da sua horta com tecnologia e carinho</p>
+    </footer>
+  </div>
+
+  <!-- MODAL: ÁLBUM DE FOTOS -->
+  <div class="modal-backdrop" id="albumModal" onclick="closePhotoAlbum()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon">🖼️</span>
+          <div>
+            <h3>Álbum da Plantinha</h3>
+            <p>Histórico visual do desenvolvimento da sua horta</p>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closePhotoAlbum()">&times;</button>
+      </div>
+
+      <div class="album-grid" id="albumGrid">
+        <div class="album-empty">
+          <p>Carregando lembranças da sua horta...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FOTO AMPLIADA -->
+  <div class="lightbox-overlay" id="fullPhotoModal" onclick="closeFullPhoto()">
+    <div class="lightbox-wrap" onclick="event.stopPropagation()">
+      <button class="lightbox-close-btn" onclick="closeFullPhoto()">&times;</button>
+      <img id="fullPhotoImg" src="" alt="Foto ampliada da planta">
+      <div class="lightbox-foot">
+        <a id="btnDownloadPhoto" href="#" download="irrigasertao_plantinha.jpg" class="btn btn-primary">
+          💾 Salvar Foto no Dispositivo
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENSAGENS FLUTUANTES (TOASTS) -->
+  <div class="toast-area" id="toastArea"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
