@@ -82,14 +82,20 @@ function applyRealData(data) {
   const photoTimeEl = document.getElementById('photoTimestamp');
   if (data.last_updated) {
     const dateObj = new Date(data.last_updated);
-    const timeStr = dateObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    photoTimeEl.textContent = `Foto mais recente: hoje às ${timeStr}`;
+    if (!isNaN(dateObj.getTime())) {
+      const timeStr = dateObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      photoTimeEl.textContent = `Foto mais recente: hoje às ${timeStr}`;
+    } else {
+      photoTimeEl.textContent = `Foto mais recente: ${data.last_updated}`;
+    }
+  } else if (photoCount === 0) {
+    photoTimeEl.textContent = 'Aguardando primeira foto da câmera...';
   }
 
   // 5. Atualização da foto se mudou
-  if (data.photo_count !== lastPhotoCount) {
+  if ((data.has_photo || photoCount > 0) && data.photo_count !== lastPhotoCount) {
     lastPhotoCount = data.photo_count;
-    reloadPlantPhoto();
+    reloadPlantPhoto(data.photo_url);
   }
 }
 
@@ -161,11 +167,15 @@ function updateUiMoistureAndPump(moisture, isDry, isWatering) {
 }
 
 // Recarrega a foto suavemente
-function reloadPlantPhoto() {
+function reloadPlantPhoto(customUrl) {
   const img = document.getElementById('plantPhoto');
   if (!img) return;
-  const currentSrc = img.src.split('?')[0];
-  img.src = `${currentSrc}?t=${Date.now()}`;
+  const baseUrl = customUrl ? customUrl.split('?')[0] : '/photo.jpg';
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = 'photo.svg';
+  };
+  img.src = `${baseUrl}?t=${Date.now()}`;
 }
 
 // Tirar uma nova foto agora

@@ -1,4 +1,10 @@
 {
   "version": 2,
-  "cleanUrls": true
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/status", "destination": "/api/status" },
+    { "source": "/photo.jpg", "destination": "/api/photo" },
+    { "source": "/gallery-list", "destination": "/api/gallery-list" },
+    { "source": "/trigger-photo", "destination": "/api/trigger-photo" }
+  ]
 }

@@ -4,5 +4,8 @@
   "description": "IrrigaSertão - Monitoramento e Rega Inteligente para Horta e Plantio",
   "scripts": {
     "start": "npx serve ."
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
   }
 }
