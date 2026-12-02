@@ -1,4 +1,4 @@
-const { hasBlobToken, readState, writeState } = require('./_store');
+const { hasStore, readState, writeState } = require('./_store');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -10,11 +10,10 @@ module.exports = async (req, res) => {
     return res.status(204).end();
   }
 
-  if (!hasBlobToken()) {
+  if (!hasStore()) {
     return res.status(503).json({
-      error: 'Vercel Blob nao configurado',
-      online: false,
-      blob_configured: false
+      error: 'Upstash Redis nao configurado na Vercel',
+      online: false
     });
   }
 
@@ -24,38 +23,19 @@ module.exports = async (req, res) => {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const prev = (await readState()) || {};
 
-      const nextMoisture = Number(body.soil_moisture ?? prev.soil_moisture ?? 0);
-      const nextAnalog = Boolean(body.soil_analog ?? prev.soil_analog ?? false);
-      const nextDry = Boolean(body.soil_dry ?? prev.soil_dry ?? false);
-      const nextWatering = Boolean(body.watering ?? prev.watering ?? false);
-      const nextWater = Number(body.water_used_ml ?? prev.water_used_ml ?? 0);
-      const nextPhotos = Number(body.photo_count ?? prev.photo_count ?? 0);
+      const nextState = {
+        ...prev,
+        soil_moisture: Number(body.soil_moisture ?? prev.soil_moisture ?? 0),
+        soil_analog: Boolean(body.soil_analog ?? prev.soil_analog ?? false),
+        soil_dry: Boolean(body.soil_dry ?? prev.soil_dry ?? false),
+        watering: Boolean(body.watering ?? prev.watering ?? false),
+        water_used_ml: Number(body.water_used_ml ?? prev.water_used_ml ?? 0),
+        photo_count: Number(body.photo_count ?? prev.photo_count ?? 0),
+        last_seen_ms: Date.now(),
+        last_updated: prev.last_updated || new Date().toISOString()
+      };
 
-      const changed =
-        nextDry !== Boolean(prev.soil_dry) ||
-        nextWatering !== Boolean(prev.watering) ||
-        nextWater !== Number(prev.water_used_ml || 0) ||
-        nextPhotos !== Number(prev.photo_count || 0) ||
-        Math.abs(nextMoisture - Number(prev.soil_moisture || 0)) >= 3;
-
-      const lastSeen = Number(prev.last_seen_ms || 0);
-      const elapsedMs = Date.now() - lastSeen;
-
-      // So grava no Blob se algo mudou ou se ja passou 60s (reduz 4x o uso da cota!)
-      if (changed || elapsedMs >= 60000 || !prev.last_seen_ms) {
-        const nextState = {
-          ...prev,
-          soil_moisture: nextMoisture,
-          soil_analog: nextAnalog,
-          soil_dry: nextDry,
-          watering: nextWatering,
-          water_used_ml: nextWater,
-          photo_count: nextPhotos,
-          last_seen_ms: Date.now(),
-          last_updated: prev.last_updated || new Date().toISOString()
-        };
-        await writeState(nextState);
-      }
+      await writeState(nextState);
 
       return res.status(200).json({
         ok: true,
@@ -67,7 +47,7 @@ module.exports = async (req, res) => {
     }
   }
 
-  // GET /api/status -> Leitura direta sem list()
+  // GET /api/status -> Leitura para o painel web
   try {
     const state = await readState();
     if (!state) {
@@ -95,8 +75,8 @@ module.exports = async (req, res) => {
       watering: Boolean(state.watering),
       water_used_ml: Number(state.water_used_ml || 0),
       photo_count: Number(state.photo_count || 0),
-      has_photo: Boolean(state.photo_url),
-      photo_url: state.photo_url || null,
+      has_photo: Boolean(state.has_photo),
+      photo_url: state.has_photo ? '/photo.jpg' : null,
       last_updated: state.last_updated || null
     });
   } catch (err) {

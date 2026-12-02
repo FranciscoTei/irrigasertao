@@ -1,11 +1,11 @@
 const {
-  LATEST_PHOTO_PATH,
-  GALLERY_PREFIX,
-  hasBlobToken,
+  LATEST_PHOTO_KEY,
+  PHOTO_KEY_PREFIX,
+  hasStore,
   readState,
   writeState,
-  put,
-  del
+  savePhotoBase64,
+  deleteKey
 } = require('./_store');
 
 async function readRawBody(req) {
@@ -43,8 +43,8 @@ const handler = async (req, res) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Use POST' });
   }
-  if (!hasBlobToken()) {
-    return res.status(503).json({ error: 'BLOB_READ_WRITE_TOKEN nao configurado na Vercel' });
+  if (!hasStore()) {
+    return res.status(503).json({ error: 'Upstash Redis nao configurado na Vercel' });
   }
 
   try {
@@ -55,43 +55,34 @@ const handler = async (req, res) => {
 
     const now = new Date();
     const ts = now.getTime();
+    const base64Img = buffer.toString('base64');
     const prev = (await readState()) || {};
 
-    // 1. Salva a foto mais recente
-    const latestBlob = await put(LATEST_PHOTO_PATH, buffer, {
-      access: 'public',
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: 'image/jpeg',
-      cacheControlMaxAge: 0
-    });
-
-    // 2. Salva tambem no album (historico) e mantem lista das ultimas 12 no proprio state.json (sem list()!)
-    const filename = `foto_${ts}.jpg`;
-    const galleryBlob = await put(`${GALLERY_PREFIX}${filename}`, buffer, {
-      access: 'public',
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: 'image/jpeg'
-    });
+    // 1. Salva a foto mais recente + copia no album (mantem ultimas 8 fotos no Redis)
+    const photoId = String(ts);
+    await savePhotoBase64(LATEST_PHOTO_KEY, base64Img);
+    await savePhotoBase64(`${PHOTO_KEY_PREFIX}${photoId}`, base64Img);
 
     const prevGallery = Array.isArray(prev.gallery) ? prev.gallery : [];
     const newEntry = {
-      url: galleryBlob.url,
-      filename,
+      id: photoId,
+      url: `/api/photo?id=${photoId}`,
+      filename: `foto_${photoId}.jpg`,
       dateFormatted: formatDateBr(now)
     };
     const nextGallery = [newEntry, ...prevGallery];
-    if (nextGallery.length > 12) {
-      const removed = nextGallery.splice(12);
-      try {
-        await del(removed.map((item) => item.url));
-      } catch (cleanupErr) {
-        console.warn('Gallery cleanup warning:', cleanupErr.message);
+    if (nextGallery.length > 8) {
+      const removed = nextGallery.splice(8);
+      for (const item of removed) {
+        if (item.id) {
+          try {
+            await deleteKey(`${PHOTO_KEY_PREFIX}${item.id}`);
+          } catch {}
+        }
       }
     }
 
-    // 3. Atualiza o estado JSON
+    // 2. Atualiza o estado JSON
     const q = req.query || {};
     const photoCount = Number(q.photo_count ?? (Number(prev.photo_count || 0) + 1));
 
@@ -103,7 +94,7 @@ const handler = async (req, res) => {
       watering: q.watering !== undefined ? (q.watering === '1' || q.watering === 'true') : Boolean(prev.watering),
       water_used_ml: q.water_used_ml !== undefined ? Number(q.water_used_ml) : Number(prev.water_used_ml || 0),
       photo_count: photoCount,
-      photo_url: latestBlob.url,
+      has_photo: true,
       gallery: nextGallery,
       last_updated: now.toISOString(),
       last_seen_ms: ts,
@@ -116,7 +107,7 @@ const handler = async (req, res) => {
       ok: true,
       bytes: buffer.length,
       photo_count: photoCount,
-      photo_url: latestBlob.url
+      photo_url: '/photo.jpg'
     });
   } catch (err) {
     console.error('POST /api/upload error:', err);

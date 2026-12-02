@@ -1,4 +1,4 @@
-const { hasBlobToken, readState, writeState } = require('./_store');
+const { hasStore, readState, writeState } = require('./_store');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -11,8 +11,8 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Use POST' });
   }
-  if (!hasBlobToken()) {
-    return res.status(503).json({ error: 'BLOB_READ_WRITE_TOKEN nao configurado' });
+  if (!hasStore()) {
+    return res.status(503).json({ error: 'Upstash Redis nao configurado' });
   }
 
   try {
