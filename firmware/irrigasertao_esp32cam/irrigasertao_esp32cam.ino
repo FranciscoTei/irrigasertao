@@ -119,25 +119,21 @@ void formatNow(char* isoOut, size_t isoSize, char* brOut, size_t brSize) {
 }
 
 void updateSensorsAndIrrigation() {
-  // HL-69 DO: HIGH = solo seco, LOW = solo umido
-  // Com INPUT_PULLDOWN, se o sensor ainda nao estiver plugado le LOW (umido/seguro)
+  // HL-69 DO: HIGH = solo seco (fora da agua), LOW = solo umido (na agua)
+  // Com INPUT_PULLDOWN, se o sensor ainda nao estiver plugado le LOW (desligado/seguro)
   soilDry = (digitalRead(SOIL_DO_PIN) == HIGH);
   soilMoisturePct = soilDry ? 22 : 72;
 
   unsigned long now = millis();
-  if (watering) {
-    if (now - wateringStartMs >= WATERING_DURATION_MS) {
-      setRelay(false);
-      lastWateringEndMs = now;
-      waterUsedMl += 50;
-      Serial.println("[IRRIGACAO] Ciclo concluido. Bomba desligada.");
-    }
-  } else if (soilDry) {
-    if (lastWateringEndMs == 0 || (now - lastWateringEndMs >= WATERING_COOLDOWN_MS)) {
-      setRelay(true);
-      wateringStartMs = now;
-      Serial.println("[IRRIGACAO] Solo seco detectado! Ligando bomba...");
-    }
+  if (soilDry && !watering) {
+    setRelay(true);
+    wateringStartMs = now;
+    Serial.println("[IRRIGACAO] Seco detectado -> Bomba LIGADA imediatamente!");
+  } else if (!soilDry && watering) {
+    setRelay(false);
+    unsigned long durSec = (now - wateringStartMs) / 1000;
+    waterUsedMl += (int)(durSec * 10 > 0 ? durSec * 10 : 10);
+    Serial.println("[IRRIGACAO] Umidade detectada -> Bomba DESLIGADA imediatamente!");
   }
 }
 
