@@ -47,12 +47,6 @@
         <h2 id="summaryHeading">Tudo ótimo com a sua horta!</h2>
         <p id="summaryMessage">A terra está na umidade perfeita e a plantinha está recebendo os cuidados automáticos.</p>
       </div>
-      <div class="summary-action">
-        <button class="btn btn-primary" id="btnSnapPhoto" onclick="captureNewPhoto()">
-          <span class="btn-icon">📸</span>
-          <span id="btnSnapText">Tirar Nova Foto</span>
-        </button>
-      </div>
     </section>
 
     <!-- Área Principal: Foto + Cuidados -->
@@ -64,22 +58,22 @@
           <div class="photo-frame">
             <img id="plantPhoto" src="photo.svg" alt="Foto recente da plantinha" onclick="openFullPhoto()">
             <div class="photo-overlay-tag">
-              <span class="live-circle"></span>
-              <span>Foto Recente</span>
+              <span class="live-circle" id="photoTagCircle"></span>
+              <span id="photoTagText">Foto Recente</span>
             </div>
           </div>
 
           <div class="photo-card-footer">
             <div class="time-meta">
               <span class="clock-icon">🕒</span>
-              <span id="photoTimestamp">Foto mais recente: hoje às 15:45</span>
+              <span id="photoTimestamp">Aguardando primeira foto da câmera...</span>
             </div>
             <div class="photo-actions">
               <button class="btn btn-outline" onclick="openFullPhoto()" title="Ver em tamanho grande">
                 🔍 Ampliar
               </button>
               <button class="btn btn-outline" onclick="openPhotoAlbum()" title="Ver fotos anteriores">
-                🖼️ Álbum de Fotos (<span id="albumCount">3</span>)
+                🖼️ Álbum de Fotos (<span id="albumCount">0</span>)
               </button>
             </div>
           </div>
@@ -104,11 +98,10 @@
 
           <div class="soil-meter-box">
             <div class="moisture-number">
-              <span class="number-huge" id="soilPercent">68</span>
-              <span class="percent-symbol">%</span>
+              <span class="number-huge" id="soilPercent" style="font-size: 2rem;">Solo Úmido</span>
             </div>
             <div class="soil-bar-track">
-              <div class="soil-bar-fill" id="soilBarFill" style="width: 68%;"></div>
+              <div class="soil-bar-fill" id="soilBarFill" style="width: 80%;"></div>
             </div>
             <div class="soil-scale-labels">
               <span>Terra Seca</span>

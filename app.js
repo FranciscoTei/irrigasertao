@@ -4,18 +4,16 @@
  */
 
 let lastPhotoCount = -1;
-let isTakingPhoto = false;
 
-// Banco de fotos de exemplo para a galeria quando em modo nuvem/Vercel
+// Banco de fotos de exemplo para a galeria quando em modo estático sem backend
 const demoPhotos = [
-  { url: 'photo.svg', filename: 'horta_hoje_15h45.svg', dateFormatted: 'Hoje, 15:45' },
-  { url: 'photo.svg', filename: 'horta_ontem_18h00.svg', dateFormatted: 'Ontem, 18:00' },
-  { url: 'photo.svg', filename: 'horta_semana_passada.svg', dateFormatted: '08 de outubro, 10:15' }
+  { url: 'photo.svg', filename: 'horta_demo.svg', dateFormatted: 'Demonstração' }
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
   displayFriendlyDate();
   checkStatus();
+  refreshAlbumCount();
   setInterval(checkStatus, 2500);
 
   // Fechar modais ao teclar Esc
@@ -26,6 +24,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+async function refreshAlbumCount() {
+  try {
+    const res = await fetch('/gallery-list', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      const countEl = document.getElementById('albumCount');
+      if (countEl && Array.isArray(data.photos)) {
+        countEl.textContent = data.photos.length;
+      }
+    }
+  } catch (err) {}
+}
 
 // Exibe a data de forma amigável: "Hoje, 11 de Outubro"
 function displayFriendlyDate() {
@@ -53,23 +64,31 @@ async function checkStatus() {
 }
 
 function applyRealData(data) {
+  const isOnline = Boolean(data.online);
+
   // 1. Status Geral da Placa
   const badge = document.getElementById('gardenBadge');
   const badgeText = document.getElementById('gardenStatusText');
-  if (data.online) {
+  const photoTagCircle = document.getElementById('photoTagCircle');
+  const photoTagText = document.getElementById('photoTagText');
+
+  if (isOnline) {
     badge.className = 'garden-badge online';
     badgeText.textContent = 'Plantinha Monitorada';
+    if (photoTagCircle) photoTagCircle.style.background = '';
+    if (photoTagText) photoTagText.textContent = 'Foto Recente';
   } else {
     badge.className = 'garden-badge offline';
     badgeText.textContent = 'Aguardando Câmera';
+    if (photoTagCircle) photoTagCircle.style.background = '#f59e0b';
+    if (photoTagText) photoTagText.textContent = 'Última Foto Salva';
   }
 
-  // 2. Umidade da Terra
-  const moisture = Number(data.soil_moisture || 0);
+  // 2. Umidade da Terra e Bomba
   const isDry = Boolean(data.soil_dry);
   const isWatering = Boolean(data.watering);
 
-  updateUiMoistureAndPump(moisture, isDry, isWatering);
+  updateUiMoistureAndPump(isDry, isWatering, isOnline);
 
   // 3. Consumo de Água e Fotos
   const waterUsed = Math.round(data.water_used_ml || 0);
@@ -92,23 +111,24 @@ function applyRealData(data) {
     photoTimeEl.textContent = 'Aguardando primeira foto da câmera...';
   }
 
-  // 5. Atualização da foto se mudou
+  // 5. Atualização da foto e contador do álbum se mudou
   if ((data.has_photo || photoCount > 0) && data.photo_count !== lastPhotoCount) {
     lastPhotoCount = data.photo_count;
     reloadPlantPhoto(data.photo_url);
+    refreshAlbumCount();
   }
 }
 
 function applyCloudData() {
   const badge = document.getElementById('gardenBadge');
   const badgeText = document.getElementById('gardenStatusText');
-  if (badge) badge.className = 'garden-badge online';
-  if (badgeText) badgeText.textContent = 'IrrigaSertão Ativo';
+  if (badge) badge.className = 'garden-badge offline';
+  if (badgeText) badgeText.textContent = 'Aguardando Câmera';
 
-  updateUiMoistureAndPump(68, false, false);
+  updateUiMoistureAndPump(false, false, false);
 }
 
-function updateUiMoistureAndPump(moisture, isDry, isWatering) {
+function updateUiMoistureAndPump(isDry, isWatering, isOnline) {
   const soilPercentEl = document.getElementById('soilPercent');
   const soilBarFill = document.getElementById('soilBarFill');
   const soilPill = document.getElementById('soilPill');
@@ -121,26 +141,54 @@ function updateUiMoistureAndPump(moisture, isDry, isWatering) {
   const pumpTitle = document.getElementById('pumpStateTitle');
   const pumpText = document.getElementById('pumpStateText');
 
-  if (soilPercentEl) soilPercentEl.textContent = moisture;
-  if (soilBarFill) soilBarFill.style.width = `${Math.min(100, Math.max(0, moisture))}%`;
+  if (!isOnline) {
+    if (soilPercentEl) soilPercentEl.textContent = 'Sem leitura';
+    if (soilBarFill) {
+      soilBarFill.style.width = '0%';
+      soilBarFill.style.background = '';
+    }
+    soilPill.className = 'status-pill-sub';
+    soilPill.textContent = 'Aguardando';
+    soilAdvice.textContent = 'Ligue o IrrigaSertão para receber a leitura do solo em tempo real.';
+
+    healthBanner.className = 'health-summary';
+    summaryEmoji.textContent = '📡';
+    summaryHeading.textContent = 'Aguardando conexão da placa...';
+    summaryMessage.textContent = 'Assim que o ESP32-CAM conectar, a foto e o estado do solo serão atualizados automaticamente.';
+
+    pumpBanner.className = 'pump-state-banner off';
+    pumpTitle.textContent = 'Sistema em Espera';
+    pumpText.textContent = 'Aguardando sinal do controlador para monitorar a irrigação.';
+    return;
+  }
 
   if (isWatering) {
+    if (soilPercentEl) soilPercentEl.textContent = 'Solo Seco';
+    if (soilBarFill) {
+      soilBarFill.style.width = '25%';
+      soilBarFill.style.background = 'linear-gradient(90deg, #f59e0b, #38bdf8)';
+    }
     soilPill.className = 'status-pill-sub';
     soilPill.textContent = 'Regando';
-    soilAdvice.textContent = 'A rega está em andamento para deixar a terra macia e úmida.';
+    soilAdvice.textContent = 'A rega está em andamento para hidratar a terra até o nível ideal.';
     
     healthBanner.className = 'health-summary watering';
     summaryEmoji.textContent = '💧';
     summaryHeading.textContent = 'Regando a sua horta agora mesmo!';
-    summaryMessage.textContent = 'A água está sendo dosada na medida certa para não encharcar nem faltar hidratação.';
+    summaryMessage.textContent = 'A água está sendo liberada automaticamente até o sensor detectar umidade no solo.';
 
     pumpBanner.className = 'pump-state-banner on';
     pumpTitle.textContent = 'Regando a Planta Agora 💧';
     pumpText.textContent = 'A água fresca está sendo liberada suavemente no solo.';
-  } else if (isDry || (moisture > 0 && moisture < 35)) {
+  } else if (isDry) {
+    if (soilPercentEl) soilPercentEl.textContent = 'Solo Seco';
+    if (soilBarFill) {
+      soilBarFill.style.width = '22%';
+      soilBarFill.style.background = 'linear-gradient(90deg, #ef4444, #f59e0b)';
+    }
     soilPill.className = 'status-pill-sub dry';
     soilPill.textContent = 'Precisa de Água';
-    soilAdvice.textContent = 'A terra está ficando seca. A rega automática entrará em ação para hidratar o vaso.';
+    soilAdvice.textContent = 'A terra está seca. A rega automática entrará em ação para hidratar o vaso.';
     
     healthBanner.className = 'health-summary thirsty';
     summaryEmoji.textContent = '🥀';
@@ -151,6 +199,11 @@ function updateUiMoistureAndPump(moisture, isDry, isWatering) {
     pumpTitle.textContent = 'Bomba em Repouso';
     pumpText.textContent = 'Aguardando próximo ciclo de rega.';
   } else {
+    if (soilPercentEl) soilPercentEl.textContent = 'Solo Úmido';
+    if (soilBarFill) {
+      soilBarFill.style.width = '80%';
+      soilBarFill.style.background = '';
+    }
     soilPill.className = 'status-pill-sub';
     soilPill.textContent = 'Nível Ideal';
     soilAdvice.textContent = 'A terra está úmida e fofinha, excelente para as raízes e folhas crescerem firmes.';
@@ -176,31 +229,6 @@ function reloadPlantPhoto(customUrl) {
     img.src = 'photo.svg';
   };
   img.src = `${baseUrl}?t=${Date.now()}`;
-}
-
-// Tirar uma nova foto agora
-async function captureNewPhoto() {
-  if (isTakingPhoto) return;
-  isTakingPhoto = true;
-
-  const btn = document.getElementById('btnSnapPhoto');
-  const btnText = document.getElementById('btnSnapText');
-  if (btn) btn.disabled = true;
-  if (btnText) btnText.textContent = 'Tirando foto...';
-
-  showToast('Pedimos uma foto fresquinha para a horta! 🌱');
-
-  try {
-    await fetch('/trigger-photo', { method: 'POST' });
-  } catch (err) {}
-
-  setTimeout(() => {
-    reloadPlantPhoto();
-    if (btn) btn.disabled = false;
-    if (btnText) btnText.textContent = 'Tirar Nova Foto';
-    isTakingPhoto = false;
-    showToast('Foto da plantinha atualizada com sucesso! 📸');
-  }, 3000);
 }
 
 // Abrir Álbum de Fotos
