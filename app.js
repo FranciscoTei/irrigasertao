@@ -85,10 +85,12 @@ function applyRealData(data) {
   }
 
   // 2. Umidade da Terra e Bomba
+  const moisture = Number(data.soil_moisture || 0);
+  const hasAnalogPct = Boolean(data.soil_analog) && data.soil_moisture !== undefined && data.soil_moisture !== null;
   const isDry = Boolean(data.soil_dry);
   const isWatering = Boolean(data.watering);
 
-  updateUiMoistureAndPump(isDry, isWatering, isOnline);
+  updateUiMoistureAndPump(moisture, hasAnalogPct, isDry, isWatering, isOnline);
 
   // 3. Consumo de Água e Fotos
   const waterUsed = Math.round(data.water_used_ml || 0);
@@ -125,10 +127,10 @@ function applyCloudData() {
   if (badge) badge.className = 'garden-badge offline';
   if (badgeText) badgeText.textContent = 'Aguardando Câmera';
 
-  updateUiMoistureAndPump(false, false, false);
+  updateUiMoistureAndPump(0, false, false, false, false);
 }
 
-function updateUiMoistureAndPump(isDry, isWatering, isOnline) {
+function updateUiMoistureAndPump(moisture, hasAnalogPct, isDry, isWatering, isOnline) {
   const soilPercentEl = document.getElementById('soilPercent');
   const soilBarFill = document.getElementById('soilBarFill');
   const soilPill = document.getElementById('soilPill');
@@ -162,10 +164,12 @@ function updateUiMoistureAndPump(isDry, isWatering, isOnline) {
     return;
   }
 
+  const clampedPct = Math.min(100, Math.max(0, Math.round(moisture)));
+
   if (isWatering) {
-    if (soilPercentEl) soilPercentEl.textContent = 'Solo Seco';
+    if (soilPercentEl) soilPercentEl.textContent = hasAnalogPct ? `${clampedPct}%` : 'Solo Seco';
     if (soilBarFill) {
-      soilBarFill.style.width = '25%';
+      soilBarFill.style.width = hasAnalogPct ? `${clampedPct}%` : '25%';
       soilBarFill.style.background = 'linear-gradient(90deg, #f59e0b, #38bdf8)';
     }
     soilPill.className = 'status-pill-sub';
@@ -180,10 +184,10 @@ function updateUiMoistureAndPump(isDry, isWatering, isOnline) {
     pumpBanner.className = 'pump-state-banner on';
     pumpTitle.textContent = 'Regando a Planta Agora 💧';
     pumpText.textContent = 'A água fresca está sendo liberada suavemente no solo.';
-  } else if (isDry) {
-    if (soilPercentEl) soilPercentEl.textContent = 'Solo Seco';
+  } else if (isDry || (hasAnalogPct && clampedPct < 35)) {
+    if (soilPercentEl) soilPercentEl.textContent = hasAnalogPct ? `${clampedPct}%` : 'Solo Seco';
     if (soilBarFill) {
-      soilBarFill.style.width = '22%';
+      soilBarFill.style.width = hasAnalogPct ? `${clampedPct}%` : '22%';
       soilBarFill.style.background = 'linear-gradient(90deg, #ef4444, #f59e0b)';
     }
     soilPill.className = 'status-pill-sub dry';
@@ -199,9 +203,9 @@ function updateUiMoistureAndPump(isDry, isWatering, isOnline) {
     pumpTitle.textContent = 'Bomba em Repouso';
     pumpText.textContent = 'Aguardando próximo ciclo de rega.';
   } else {
-    if (soilPercentEl) soilPercentEl.textContent = 'Solo Úmido';
+    if (soilPercentEl) soilPercentEl.textContent = hasAnalogPct ? `${clampedPct}%` : 'Solo Úmido';
     if (soilBarFill) {
-      soilBarFill.style.width = '80%';
+      soilBarFill.style.width = hasAnalogPct ? `${clampedPct}%` : '80%';
       soilBarFill.style.background = '';
     }
     soilPill.className = 'status-pill-sub';

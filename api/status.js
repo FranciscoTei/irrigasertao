@@ -27,6 +27,7 @@ module.exports = async (req, res) => {
       const nextState = {
         ...prev,
         soil_moisture: Number(body.soil_moisture ?? prev.soil_moisture ?? 0),
+        soil_analog: Boolean(body.soil_analog ?? prev.soil_analog ?? false),
         soil_dry: Boolean(body.soil_dry ?? prev.soil_dry ?? false),
         watering: Boolean(body.watering ?? prev.watering ?? false),
         water_used_ml: Number(body.water_used_ml ?? prev.water_used_ml ?? 0),
@@ -69,6 +70,7 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       online,
       soil_moisture: Number(state.soil_moisture || 0),
+      soil_analog: Boolean(state.soil_analog),
       soil_dry: Boolean(state.soil_dry),
       watering: Boolean(state.watering),
       water_used_ml: Number(state.water_used_ml || 0),

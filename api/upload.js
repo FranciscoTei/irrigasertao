@@ -80,6 +80,7 @@ const handler = async (req, res) => {
     const nextState = {
       ...prev,
       soil_moisture: q.soil_moisture !== undefined ? Number(q.soil_moisture) : Number(prev.soil_moisture || 0),
+      soil_analog: q.soil_analog !== undefined ? (q.soil_analog === '1' || q.soil_analog === 'true') : Boolean(prev.soil_analog),
       soil_dry: q.soil_dry !== undefined ? (q.soil_dry === '1' || q.soil_dry === 'true') : Boolean(prev.soil_dry),
       watering: q.watering !== undefined ? (q.watering === '1' || q.watering === 'true') : Boolean(prev.watering),
       water_used_ml: q.water_used_ml !== undefined ? Number(q.water_used_ml) : Number(prev.water_used_ml || 0),
