@@ -230,7 +230,15 @@ function reloadPlantPhoto(customUrl) {
   const baseUrl = customUrl ? customUrl.split('?')[0] : '/photo.jpg';
   img.onerror = () => {
     img.onerror = null;
+    img.classList.remove('rotated-180');
     img.src = 'photo.svg';
+  };
+  img.onload = () => {
+    if (!img.src.includes('photo.svg')) {
+      img.classList.add('rotated-180');
+    } else {
+      img.classList.remove('rotated-180');
+    }
   };
   img.src = `${baseUrl}?t=${Date.now()}`;
 }
@@ -260,7 +268,7 @@ function renderAlbum(photosList) {
   const grid = document.getElementById('albumGrid');
   grid.innerHTML = photosList.map(p => `
     <div class="album-photo-card" onclick="openPhotoDirectly('${p.url}')">
-      <img src="${p.url}" alt="${p.filename}" loading="lazy">
+      <img src="${p.url}" alt="${p.filename}" loading="lazy" class="${p.url.includes('photo.svg') ? '' : 'rotated-180'}">
       <div class="album-photo-caption">
         <span>${p.dateFormatted}</span>
       </div>
@@ -288,6 +296,7 @@ function openPhotoDirectly(srcUrl) {
   const img = document.getElementById('fullPhotoImg');
   const downloadBtn = document.getElementById('btnDownloadPhoto');
   if (modal && img) {
+    img.classList.toggle('rotated-180', !srcUrl.includes('photo.svg'));
     img.src = srcUrl;
     if (downloadBtn) downloadBtn.href = srcUrl;
     modal.classList.add('active');

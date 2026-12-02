@@ -951,3 +951,8 @@ body {
     justify-content: center;
   }
 }
+
+/* Correcao de orientacao das fotos da camera ESP32-CAM */
+.rotated-180 {
+  transform: rotate(180deg) !important;
+}
