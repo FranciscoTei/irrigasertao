@@ -114,10 +114,18 @@ function applyRealData(data) {
   }
 
   // 5. Atualização da foto e contador do álbum se mudou
-  if ((data.has_photo || photoCount > 0) && data.photo_count !== lastPhotoCount) {
-    lastPhotoCount = data.photo_count;
-    reloadPlantPhoto(data.photo_url);
-    refreshAlbumCount();
+  const imgEl = document.getElementById('plantPhoto');
+  if (data.has_photo) {
+    if (data.photo_count !== lastPhotoCount) {
+      lastPhotoCount = data.photo_count;
+      reloadPlantPhoto(data.photo_url);
+      refreshAlbumCount();
+    }
+  } else if (imgEl) {
+    imgEl.classList.remove('rotated-180');
+    if (!imgEl.src.includes('photo.svg')) {
+      imgEl.src = 'photo.svg';
+    }
   }
 }
 
