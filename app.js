@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   displayFriendlyDate();
   checkStatus();
   refreshAlbumCount();
-  setInterval(checkStatus, 2500);
+  setInterval(checkStatus, 10000);
 
   // Fechar modais ao teclar Esc
   document.addEventListener('keydown', (e) => {

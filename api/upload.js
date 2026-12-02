@@ -5,7 +5,6 @@ const {
   readState,
   writeState,
   put,
-  list,
   del
 } = require('./_store');
 
@@ -16,6 +15,20 @@ async function readRawBody(req) {
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
+}
+
+function formatDateBr(dateObj) {
+  try {
+    return dateObj.toLocaleString('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch {
+    return 'Recente';
+  }
 }
 
 const handler = async (req, res) => {
@@ -53,27 +66,32 @@ const handler = async (req, res) => {
       cacheControlMaxAge: 0
     });
 
-    // 2. Salva tambem no album (historico) e mantem as ultimas 12 fotos
-    const galleryName = `${GALLERY_PREFIX}foto_${ts}.jpg`;
-    await put(galleryName, buffer, {
+    // 2. Salva tambem no album (historico) e mantem lista das ultimas 12 no proprio state.json (sem list()!)
+    const filename = `foto_${ts}.jpg`;
+    const galleryBlob = await put(`${GALLERY_PREFIX}${filename}`, buffer, {
       access: 'public',
       addRandomSuffix: false,
       allowOverwrite: true,
       contentType: 'image/jpeg'
     });
 
-    try {
-      const { blobs } = await list({ prefix: GALLERY_PREFIX, limit: 50 });
-      const sorted = blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-      if (sorted.length > 12) {
-        const oldUrls = sorted.slice(12).map((b) => b.url);
-        await del(oldUrls);
+    const prevGallery = Array.isArray(prev.gallery) ? prev.gallery : [];
+    const newEntry = {
+      url: galleryBlob.url,
+      filename,
+      dateFormatted: formatDateBr(now)
+    };
+    const nextGallery = [newEntry, ...prevGallery];
+    if (nextGallery.length > 12) {
+      const removed = nextGallery.splice(12);
+      try {
+        await del(removed.map((item) => item.url));
+      } catch (cleanupErr) {
+        console.warn('Gallery cleanup warning:', cleanupErr.message);
       }
-    } catch (cleanupErr) {
-      console.warn('Gallery cleanup warning:', cleanupErr.message);
     }
 
-    // 3. Atualiza o estado JSON com os parametros enviados na query
+    // 3. Atualiza o estado JSON
     const q = req.query || {};
     const photoCount = Number(q.photo_count ?? (Number(prev.photo_count || 0) + 1));
 
@@ -86,6 +104,7 @@ const handler = async (req, res) => {
       water_used_ml: q.water_used_ml !== undefined ? Number(q.water_used_ml) : Number(prev.water_used_ml || 0),
       photo_count: photoCount,
       photo_url: latestBlob.url,
+      gallery: nextGallery,
       last_updated: now.toISOString(),
       last_seen_ms: ts,
       trigger_photo: false

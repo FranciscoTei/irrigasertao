@@ -1,4 +1,4 @@
-const { LATEST_PHOTO_PATH, hasBlobToken, list } = require('./_store');
+const { LATEST_PHOTO_PATH, hasBlobToken, getDirectBlobUrl } = require('./_store');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -7,14 +7,13 @@ module.exports = async (req, res) => {
     return res.redirect(302, '/photo.svg');
   }
 
-  try {
-    const { blobs } = await list({ prefix: LATEST_PHOTO_PATH, limit: 5 });
-    const match = blobs.find((b) => b.pathname === LATEST_PHOTO_PATH);
-    if (!match) {
-      return res.redirect(302, '/photo.svg');
-    }
+  const url = getDirectBlobUrl(LATEST_PHOTO_PATH);
+  if (!url) {
+    return res.redirect(302, '/photo.svg');
+  }
 
-    const upstream = await fetch(`${match.url}?t=${Date.now()}`, { cache: 'no-store' });
+  try {
+    const upstream = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
     if (!upstream.ok) {
       return res.redirect(302, '/photo.svg');
     }

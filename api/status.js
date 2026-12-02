@@ -18,25 +18,44 @@ module.exports = async (req, res) => {
     });
   }
 
-  // POST /api/status -> Heartbeat leve do ESP32-CAM (a cada 15s)
+  // POST /api/status -> Heartbeat leve do ESP32-CAM
   if (req.method === 'POST') {
     try {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const prev = (await readState()) || {};
 
-      const nextState = {
-        ...prev,
-        soil_moisture: Number(body.soil_moisture ?? prev.soil_moisture ?? 0),
-        soil_analog: Boolean(body.soil_analog ?? prev.soil_analog ?? false),
-        soil_dry: Boolean(body.soil_dry ?? prev.soil_dry ?? false),
-        watering: Boolean(body.watering ?? prev.watering ?? false),
-        water_used_ml: Number(body.water_used_ml ?? prev.water_used_ml ?? 0),
-        photo_count: Number(body.photo_count ?? prev.photo_count ?? 0),
-        last_seen_ms: Date.now(),
-        last_updated: prev.last_updated || new Date().toISOString()
-      };
+      const nextMoisture = Number(body.soil_moisture ?? prev.soil_moisture ?? 0);
+      const nextAnalog = Boolean(body.soil_analog ?? prev.soil_analog ?? false);
+      const nextDry = Boolean(body.soil_dry ?? prev.soil_dry ?? false);
+      const nextWatering = Boolean(body.watering ?? prev.watering ?? false);
+      const nextWater = Number(body.water_used_ml ?? prev.water_used_ml ?? 0);
+      const nextPhotos = Number(body.photo_count ?? prev.photo_count ?? 0);
 
-      await writeState(nextState);
+      const changed =
+        nextDry !== Boolean(prev.soil_dry) ||
+        nextWatering !== Boolean(prev.watering) ||
+        nextWater !== Number(prev.water_used_ml || 0) ||
+        nextPhotos !== Number(prev.photo_count || 0) ||
+        Math.abs(nextMoisture - Number(prev.soil_moisture || 0)) >= 3;
+
+      const lastSeen = Number(prev.last_seen_ms || 0);
+      const elapsedMs = Date.now() - lastSeen;
+
+      // So grava no Blob se algo mudou ou se ja passou 60s (reduz 4x o uso da cota!)
+      if (changed || elapsedMs >= 60000 || !prev.last_seen_ms) {
+        const nextState = {
+          ...prev,
+          soil_moisture: nextMoisture,
+          soil_analog: nextAnalog,
+          soil_dry: nextDry,
+          watering: nextWatering,
+          water_used_ml: nextWater,
+          photo_count: nextPhotos,
+          last_seen_ms: Date.now(),
+          last_updated: prev.last_updated || new Date().toISOString()
+        };
+        await writeState(nextState);
+      }
 
       return res.status(200).json({
         ok: true,
@@ -48,13 +67,14 @@ module.exports = async (req, res) => {
     }
   }
 
-  // GET /api/status -> Leitura para o painel web
+  // GET /api/status -> Leitura direta sem list()
   try {
     const state = await readState();
     if (!state) {
       return res.status(200).json({
         online: false,
         soil_moisture: 0,
+        soil_analog: false,
         soil_dry: false,
         watering: false,
         water_used_ml: 0,
@@ -65,7 +85,7 @@ module.exports = async (req, res) => {
     }
 
     const lastSeen = Number(state.last_seen_ms || 0);
-    const online = Date.now() - lastSeen < 10 * 60 * 1000; // Online se comunicou nos ultimos 10 min
+    const online = Date.now() - lastSeen < 10 * 60 * 1000;
 
     return res.status(200).json({
       online,
